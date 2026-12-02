@@ -30,40 +30,49 @@ public class SidebarPanel extends JPanel {
         JPanel top = new JPanel(new BorderLayout());
         top.setOpaque(false);
         top.setBorder(BorderFactory.createEmptyBorder(24, 20, 22, 18));
-        JLabel brand = new JLabel("FILEVAULT");
-        brand.setFont(new Font("SansSerif", Font.BOLD, 18));
+        JLabel brand = new JLabel("FILEVAULT", AppLogo.icon(40), SwingConstants.LEFT);
+        brand.setFont(AppStyle.font(Font.BOLD, 18));
         brand.setForeground(Color.WHITE);
+        brand.setIconTextGap(10);
         top.add(brand, BorderLayout.CENTER);
         JLabel version = new JLabel("DESKTOP");
-        version.setFont(new Font("SansSerif", Font.BOLD, 9));
+        version.setFont(AppStyle.font(Font.BOLD, 9));
         version.setForeground(new Color(89, 164, 255));
         top.add(version, BorderLayout.SOUTH);
 
         JPanel menu = new JPanel(new GridLayout(0, 1, 0, 6));
         menu.setOpaque(false);
         menu.setBorder(BorderFactory.createEmptyBorder(0, 12, 12, 12));
-        addNavigationButton(menu, "dashboard", "⌂   Dashboard", navigationListener);
-        addNavigationButton(menu, "files", "▣   Files", navigationListener);
-        addNavigationButton(menu, "categories", "▤   Categories", navigationListener);
-        addNavigationButton(menu, "duplicates", "◈   Duplicates", navigationListener);
-        addNavigationButton(menu, "backup", "↥   Backup", navigationListener);
+        JLabel sectionLabel = new JLabel("  WORKSPACE");
+        sectionLabel.setFont(AppStyle.font(Font.BOLD, 10));
+        sectionLabel.setForeground(MUTED_TEXT);
+        menu.add(sectionLabel);
+        addNavigationButton(menu, "dashboard", "Dashboard", AppIcon.Kind.DASHBOARD, navigationListener);
+        addNavigationButton(menu, "files", "Files", AppIcon.Kind.FILES, navigationListener);
+        addNavigationButton(menu, "apps", "Apps", AppIcon.Kind.APPS, navigationListener);
+        addNavigationButton(menu, "categories", "Categories", AppIcon.Kind.CATEGORIES, navigationListener);
+        addNavigationButton(menu, "duplicates", "Duplicates", AppIcon.Kind.DUPLICATES, navigationListener);
+        addNavigationButton(menu, "backup", "Backup", AppIcon.Kind.BACKUP, navigationListener);
 
         JPanel bottom = new JPanel(new BorderLayout());
         bottom.setOpaque(false);
         bottom.setBorder(BorderFactory.createEmptyBorder(12, 12, 20, 12));
-        addNavigationButton(bottom, "settings", "⚙   Settings", navigationListener);
+        addNavigationButton(bottom, "settings", "Settings", AppIcon.Kind.SETTINGS, navigationListener);
 
         add(top, BorderLayout.NORTH);
         add(menu, BorderLayout.CENTER);
         add(bottom, BorderLayout.SOUTH);
     }
 
-    private void addNavigationButton(JPanel parent, String key, String label, ActionListener listener) {
+    private void addNavigationButton(JPanel parent, String key, String label,
+                                     AppIcon.Kind icon, ActionListener listener) {
         JButton button = new JButton(label);
+        button.setIcon(new AppIcon(icon));
+        button.setIconTextGap(12);
         button.setActionCommand(key);
         button.addActionListener(listener);
         button.setHorizontalAlignment(SwingConstants.LEFT);
-        button.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        button.setFont(AppStyle.font(Font.PLAIN, 13));
         button.setForeground(MUTED_TEXT);
         button.setBackground(new Color(31, 33, 40));
         button.setBorder(BorderFactory.createEmptyBorder(11, 14, 11, 10));

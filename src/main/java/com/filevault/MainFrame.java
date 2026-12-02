@@ -26,9 +26,11 @@ public class MainFrame extends JFrame {
     private final JPanel contentCards = new JPanel(cardLayout);
     private final JLabel pageTitle = new JLabel("Dashboard");
     private final Map<String, JButton> navigationButtons = new LinkedHashMap<>();
+    private final AppState appState = new AppState();
 
     public MainFrame() {
         setTitle("FileVault");
+        setIconImage(AppLogo.image());
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setMinimumSize(new Dimension(980, 640));
         setSize(1280, 800);
@@ -46,15 +48,16 @@ public class MainFrame extends JFrame {
     private JPanel createMainArea() {
         JPanel mainArea = new JPanel(new BorderLayout());
         mainArea.setBackground(CONTENT_BACKGROUND);
-        mainArea.add(new HeaderPanel(pageTitle), BorderLayout.NORTH);
+        mainArea.add(new HeaderPanel(pageTitle, appState), BorderLayout.NORTH);
 
         contentCards.setBackground(CONTENT_BACKGROUND);
-        addPage(DASHBOARD, new DashboardPanel());
-        addPage("files", new FilesPanel());
-        addPage("categories", new CategoriesPanel());
-        addPage("duplicates", new DuplicatesPanel());
-        addPage("backup", new BackupPanel());
-        addPage("settings", new SettingsPanel());
+        addPage(DASHBOARD, new DashboardPanel(appState));
+        addPage("files", new FilesPanel(appState));
+        addPage("apps", new AppsPanel(appState));
+        addPage("categories", new CategoriesPanel(appState));
+        addPage("duplicates", new DuplicatesPanel(appState));
+        addPage("backup", new BackupPanel(appState));
+        addPage("settings", new SettingsPanel(appState));
 
         JScrollPane scrollPane = new JScrollPane(contentCards);
         scrollPane.setBorder(BorderFactory.createEmptyBorder());

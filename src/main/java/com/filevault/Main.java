@@ -7,6 +7,7 @@ import javax.swing.UIManager;
 public class Main {
     public static void main(String[] args) {
         FlatDarkLaf.setup();
+        AppStyle.install();
         UIManager.put("Component.arc", 10);
         UIManager.put("Button.arc", 8);
 
