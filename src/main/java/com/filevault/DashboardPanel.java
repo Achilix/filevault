@@ -2,7 +2,6 @@ package com.filevault;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
-import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.io.IOException;
@@ -36,7 +35,7 @@ public class DashboardPanel extends JPanel {
         this.appState = appState;
         setLayout(new BorderLayout(0, 22));
         setBackground(new Color(24, 25, 30));
-        setBorder(BorderFactory.createEmptyBorder(28, 30, 30, 30));
+        setBorder(BorderFactory.createEmptyBorder(22, 22, 24, 22));
 
         JPanel intro = new JPanel(new BorderLayout());
         intro.setOpaque(false);
@@ -67,7 +66,7 @@ public class DashboardPanel extends JPanel {
     }
 
     private JPanel createStats() {
-        JPanel stats = new JPanel(new GridLayout(1, 4, 14, 0));
+        JPanel stats = new JPanel(new GridLayout(0, 2, 12, 12));
         stats.setOpaque(false);
         return stats;
     }
@@ -247,7 +246,6 @@ public class DashboardPanel extends JPanel {
         JPanel panel = new JPanel();
         panel.setBackground(SURFACE);
         panel.setBorder(BorderFactory.createEmptyBorder(18, 18, 18, 18));
-        panel.setMinimumSize(new Dimension(180, 110));
         return panel;
     }
 

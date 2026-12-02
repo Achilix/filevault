@@ -26,12 +26,12 @@ public class SettingsPanel extends JPanel {
 
         setLayout(new BorderLayout(0, 20));
         setBackground(new Color(24, 25, 30));
-        setBorder(BorderFactory.createEmptyBorder(28, 30, 30, 30));
+        setBorder(BorderFactory.createEmptyBorder(22, 22, 24, 22));
         add(DashboardPanel.label("Settings", 20, Font.BOLD, Color.WHITE), BorderLayout.NORTH);
         JPanel content = DashboardPanel.cardPanel();
         content.setLayout(new BorderLayout(0, 16));
 
-        JCheckBox startWithSystem = new JCheckBox("Start FileVault with Windows",
+        JCheckBox startWithSystem = new JCheckBox("Start FileVault at Windows sign-in (runs in tray)",
                 appState.isStartWithSystem());
         JCheckBox notifications = new JCheckBox("Show desktop notifications",
                 appState.isDesktopNotifications());
@@ -46,6 +46,9 @@ public class SettingsPanel extends JPanel {
         options.setOpaque(false);
         options.setLayout(new java.awt.GridLayout(0, 1, 0, 10));
         options.add(startWithSystem);
+        JLabel startupNote = new JLabel("Starts a background scan; open or exit FileVault from the tray icon.");
+        startupNote.setForeground(new Color(142, 149, 164));
+        options.add(startupNote);
         options.add(notifications);
         options.add(confirmDelete);
         content.add(options, BorderLayout.NORTH);
@@ -78,11 +81,11 @@ public class SettingsPanel extends JPanel {
             }
         });
         save.addActionListener(event -> {
-            appState.setBackupLocation(backupLocation.getText().trim());
-            appState.setStartWithSystem(startWithSystem.isSelected());
-            appState.setDesktopNotifications(notifications.isSelected());
-            appState.setConfirmBeforeDelete(confirmDelete.isSelected());
             try {
+                appState.setBackupLocation(backupLocation.getText().trim());
+                appState.setStartWithSystem(startWithSystem.isSelected());
+                appState.setDesktopNotifications(notifications.isSelected());
+                appState.setConfirmBeforeDelete(confirmDelete.isSelected());
                 appState.saveSettings();
                 JOptionPane.showMessageDialog(this, "Settings saved.", "FileVault",
                         JOptionPane.INFORMATION_MESSAGE);

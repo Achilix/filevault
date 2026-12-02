@@ -38,7 +38,8 @@ public class HeaderPanel extends JPanel {
     private void refreshStatus() {
         SwingUtilities.invokeLater(() -> {
             if (appState.isIndexing()) {
-                status.setText("●  Scanning drives...");
+                status.setText(appState.getIndexedFiles().isEmpty()
+                        ? "●  Scanning drives..." : "●  Refreshing cached index...");
                 status.setForeground(new Color(255, 190, 92));
             } else if (appState.getIndexedFiles().isEmpty()) {
                 status.setText("●  No large files found");

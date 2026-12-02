@@ -5,6 +5,8 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Desktop;
 import java.awt.Font;
+import java.awt.GridLayout;
+import java.awt.FlowLayout;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.IOException;
@@ -60,13 +62,13 @@ public class AppsPanel extends JPanel {
         table.removeColumn(table.getColumnModel().getColumn(3));
         setLayout(new BorderLayout(0, 18));
         setBackground(new Color(24, 25, 30));
-        setBorder(BorderFactory.createEmptyBorder(28, 30, 30, 30));
+        setBorder(BorderFactory.createEmptyBorder(22, 22, 24, 22));
 
-        JPanel heading = new JPanel(new BorderLayout());
+        JPanel heading = new JPanel(new GridLayout(0, 1, 0, 8));
         heading.setOpaque(false);
         heading.add(DashboardPanel.label("Installed applications", 20, Font.BOLD, Color.WHITE),
-                BorderLayout.WEST);
-        JPanel actions = new JPanel();
+                BorderLayout.CENTER);
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.TRAILING, 6, 0));
         actions.setOpaque(false);
         JButton refresh = new JButton("Refresh apps");
         openFolder.setEnabled(false);
@@ -74,7 +76,7 @@ public class AppsPanel extends JPanel {
         actions.add(openFolder);
         actions.add(uninstall);
         actions.add(refresh);
-        heading.add(actions, BorderLayout.EAST);
+        heading.add(actions);
         add(heading, BorderLayout.NORTH);
 
         JPanel content = new JPanel(new BorderLayout(0, 10));

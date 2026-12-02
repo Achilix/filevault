@@ -32,7 +32,7 @@ public class DuplicatesPanel extends JPanel {
 
         setLayout(new BorderLayout(0, 20));
         setBackground(new Color(24, 25, 30));
-        setBorder(BorderFactory.createEmptyBorder(28, 30, 30, 30));
+        setBorder(BorderFactory.createEmptyBorder(22, 22, 24, 22));
         JPanel heading = new JPanel(new BorderLayout());
         heading.setOpaque(false);
         heading.add(DashboardPanel.label("Duplicate files", 20, Font.BOLD, Color.WHITE), BorderLayout.WEST);

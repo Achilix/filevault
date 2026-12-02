@@ -4,10 +4,7 @@ import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
-import java.awt.Font;
-import java.awt.Insets;
-import java.awt.event.ActionListener;
+import java.awt.Rectangle;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import javax.swing.BorderFactory;
@@ -16,6 +13,7 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
 
 public class MainFrame extends JFrame {
@@ -23,16 +21,21 @@ public class MainFrame extends JFrame {
     private static final String DASHBOARD = "dashboard";
 
     private final CardLayout cardLayout = new CardLayout();
-    private final JPanel contentCards = new JPanel(cardLayout);
+    private final JPanel contentCards = new ResponsivePanel(cardLayout);
     private final JLabel pageTitle = new JLabel("Dashboard");
     private final Map<String, JButton> navigationButtons = new LinkedHashMap<>();
-    private final AppState appState = new AppState();
+    private final AppState appState;
 
     public MainFrame() {
+        this(new AppState());
+    }
+
+    public MainFrame(AppState appState) {
+        this.appState = appState;
         setTitle("FileVault");
         setIconImage(AppLogo.image());
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setMinimumSize(new Dimension(980, 640));
+        setMinimumSize(new Dimension(800, 580));
         setSize(1280, 800);
         setLocationRelativeTo(null);
         setLayout(new BorderLayout());
@@ -61,6 +64,7 @@ public class MainFrame extends JFrame {
 
         JScrollPane scrollPane = new JScrollPane(contentCards);
         scrollPane.setBorder(BorderFactory.createEmptyBorder());
+        scrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         scrollPane.getVerticalScrollBar().setUnitIncrement(16);
         mainArea.add(scrollPane, BorderLayout.CENTER);
         return mainArea;
@@ -84,5 +88,37 @@ public class MainFrame extends JFrame {
             button.setBackground(active ? new Color(45, 93, 150) : new Color(31, 33, 40));
             button.setForeground(active ? Color.WHITE : new Color(174, 180, 193));
         });
+    }
+
+    private static final class ResponsivePanel extends JPanel implements Scrollable {
+        ResponsivePanel(CardLayout layout) {
+            super(layout);
+        }
+
+        @Override
+        public Dimension getPreferredScrollableViewportSize() {
+            return getPreferredSize();
+        }
+
+        @Override
+        public int getScrollableUnitIncrement(Rectangle visibleRect, int orientation, int direction) {
+            return 16;
+        }
+
+        @Override
+        public int getScrollableBlockIncrement(Rectangle visibleRect, int orientation, int direction) {
+            return Math.max(16, orientation == SwingConstants.VERTICAL
+                    ? visibleRect.height - 16 : visibleRect.width - 16);
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportWidth() {
+            return true;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportHeight() {
+            return false;
+        }
     }
 }

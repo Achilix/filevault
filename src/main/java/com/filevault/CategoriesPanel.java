@@ -45,7 +45,7 @@ public class CategoriesPanel extends JPanel {
 
         setLayout(new BorderLayout(0, 20));
         setBackground(new Color(24, 25, 30));
-        setBorder(BorderFactory.createEmptyBorder(28, 30, 30, 30));
+        setBorder(BorderFactory.createEmptyBorder(22, 22, 24, 22));
         add(DashboardPanel.label("Categories", 20, Font.BOLD, Color.WHITE), BorderLayout.NORTH);
         JPanel content = new JPanel(new BorderLayout());
         content.setOpaque(false);

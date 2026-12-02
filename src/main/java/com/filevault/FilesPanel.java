@@ -4,6 +4,8 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Desktop;
 import java.awt.Font;
+import java.awt.GridLayout;
+import java.awt.FlowLayout;
 import java.io.IOException;
 import java.awt.Toolkit;
 import java.awt.event.MouseEvent;
@@ -68,12 +70,12 @@ public class FilesPanel extends JPanel {
 
         setLayout(new BorderLayout(0, 20));
         setBackground(new Color(24, 25, 30));
-        setBorder(BorderFactory.createEmptyBorder(28, 30, 30, 30));
+        setBorder(BorderFactory.createEmptyBorder(22, 22, 24, 22));
 
-        JPanel heading = new JPanel(new BorderLayout());
+        JPanel heading = new JPanel(new GridLayout(0, 1, 0, 8));
         heading.setOpaque(false);
-        heading.add(DashboardPanel.label("Files by folder", 20, Font.BOLD, Color.WHITE), BorderLayout.WEST);
-        JPanel headingActions = new JPanel();
+        heading.add(DashboardPanel.label("Files by folder", 20, Font.BOLD, Color.WHITE));
+        JPanel headingActions = new JPanel(new FlowLayout(FlowLayout.TRAILING, 6, 0));
         headingActions.setOpaque(false);
         JButton refresh = new JButton("Refresh");
         JButton addFolder = new JButton("+ Add folder");
@@ -86,7 +88,7 @@ public class FilesPanel extends JPanel {
         headingActions.add(deleteSelected);
         headingActions.add(refresh);
         headingActions.add(addFolder);
-        heading.add(headingActions, BorderLayout.EAST);
+        heading.add(headingActions);
 
         JPanel toolbar = new JPanel(new BorderLayout(10, 0));
         toolbar.setOpaque(false);

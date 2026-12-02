@@ -22,7 +22,7 @@ public class SidebarPanel extends JPanel {
     private final Map<String, JButton> navigationButtons = new LinkedHashMap<>();
 
     public SidebarPanel(ActionListener navigationListener) {
-        setPreferredSize(new Dimension(230, 0));
+        setPreferredSize(new Dimension(190, 0));
         setBackground(SIDEBAR_BACKGROUND);
         setBorder(BorderFactory.createMatteBorder(0, 0, 0, 1, new Color(52, 55, 64)));
         setLayout(new BorderLayout());

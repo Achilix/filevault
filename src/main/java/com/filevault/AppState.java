@@ -2,8 +2,10 @@ package com.filevault;
 
 import java.awt.Desktop;
 import java.io.BufferedReader;
+import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.nio.charset.Charset;
 import java.nio.file.FileSystems;
 import java.nio.file.FileVisitResult;
@@ -12,13 +14,18 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.FileStore;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.DateTimeException;
 import java.time.format.DateTimeFormatter;
+import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -33,8 +40,11 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public class AppState {
+    private static final Logger LOGGER = Logger.getLogger(AppState.class.getName());
     private static final Pattern REGISTRY_VALUE = Pattern.compile(
             "^\\s*(DisplayName|DisplayIcon|InstallLocation|EstimatedSize|SystemComponent|UninstallString)\\s+REG_\\w+\\s+(.*)$",
             Pattern.CASE_INSENSITIVE);
@@ -56,6 +66,7 @@ public class AppState {
 
     private final Path preferencesDirectory = Path.of(System.getProperty("user.home"), ".filevault");
     private final Path preferencesFile = preferencesDirectory.resolve("settings.properties");
+    private final Path indexCacheFile = preferencesDirectory.resolve("index-cache.tsv");
     private final List<Path> roots = new CopyOnWriteArrayList<>();
     private final List<IndexedFile> indexedFiles = new CopyOnWriteArrayList<>();
     private final List<DuplicateGroup> duplicates = new CopyOnWriteArrayList<>();
@@ -88,6 +99,7 @@ public class AppState {
                 roots.add(documents);
             }
         }
+        loadIndexCache();
     }
 
     public synchronized void addRoot(Path root) throws IOException {
@@ -153,6 +165,7 @@ public class AppState {
                 .toList();
         duplicates.clear();
         duplicates.addAll(remainingDuplicates);
+        saveIndexCache();
         notifyListeners();
     }
 
@@ -399,7 +412,11 @@ public class AppState {
         indexing = true;
         duplicates.clear();
         notifyListeners();
-        indexedFiles.clear();
+        Map<Path, IndexedFile> cachedFiles = new HashMap<>();
+        for (IndexedFile file : indexedFiles) {
+            cachedFiles.put(file.path().toAbsolutePath().normalize(), file);
+        }
+        List<IndexedFile> refreshedFiles = new ArrayList<>();
         try {
             for (Path root : roots) {
                 if (!Files.isDirectory(root)) {
@@ -420,10 +437,18 @@ public class AppState {
                             if (attributes.isRegularFile()
                                     && attributes.size() >= MIN_INDEXED_FILE_SIZE
                                     && !isExcludedSystemFile(root, file)) {
-                                indexedFiles.add(new IndexedFile(file, attributes.size(),
-                                        LocalDateTime.ofInstant(attributes.lastModifiedTime().toInstant(),
-                                                java.time.ZoneId.systemDefault()),
-                                        categoryFor(file)));
+                                Path normalized = file.toAbsolutePath().normalize();
+                                Instant modifiedInstant = attributes.lastModifiedTime().toInstant();
+                                IndexedFile cached = cachedFiles.remove(normalized);
+                                if (cached != null && cached.size() == attributes.size()
+                                        && cached.modified().atZone(ZoneId.systemDefault())
+                                                .toInstant().equals(modifiedInstant)) {
+                                    refreshedFiles.add(cached);
+                                } else {
+                                    refreshedFiles.add(new IndexedFile(file, attributes.size(),
+                                            LocalDateTime.ofInstant(modifiedInstant, ZoneId.systemDefault()),
+                                            categoryFor(file)));
+                                }
                             }
                             return FileVisitResult.CONTINUE;
                         }
@@ -443,10 +468,88 @@ public class AppState {
                 }
             }
 
-            Collections.sort(indexedFiles, (left, right) -> right.modified().compareTo(left.modified()));
+            Collections.sort(refreshedFiles,
+                    (left, right) -> right.modified().compareTo(left.modified()));
+            indexedFiles.clear();
+            indexedFiles.addAll(refreshedFiles);
+            saveIndexCache(refreshedFiles);
         } finally {
             indexing = false;
             notifyListeners();
+        }
+    }
+
+    private void loadIndexCache() {
+        if (!Files.isRegularFile(indexCacheFile)) {
+            return;
+        }
+        List<IndexedFile> cachedFiles = new ArrayList<>();
+        try (var reader = Files.newBufferedReader(indexCacheFile, StandardCharsets.UTF_8)) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (line.isBlank()) {
+                    continue;
+                }
+                String[] fields = line.split("\t", -1);
+                if (fields.length != 4) {
+                    throw new IOException("Malformed index cache entry.");
+                }
+                Path path = Path.of(new String(Base64.getUrlDecoder().decode(fields[0]),
+                        StandardCharsets.UTF_8)).toAbsolutePath().normalize();
+                long size = Long.parseLong(fields[1]);
+                Instant modifiedInstant = Instant.parse(fields[2]);
+                String category = new String(Base64.getUrlDecoder().decode(fields[3]),
+                        StandardCharsets.UTF_8);
+                boolean underRoot = roots.stream().anyMatch(path::startsWith);
+                if (size >= MIN_INDEXED_FILE_SIZE && underRoot) {
+                    cachedFiles.add(new IndexedFile(path, size,
+                            LocalDateTime.ofInstant(modifiedInstant, ZoneId.systemDefault()),
+                            category));
+                }
+            }
+        } catch (IOException | IllegalArgumentException | DateTimeException ex) {
+            LOGGER.log(Level.WARNING, "Could not read the FileVault index cache; a fresh scan will replace it.",
+                    ex);
+            return;
+        }
+        indexedFiles.clear();
+        indexedFiles.addAll(cachedFiles);
+        Collections.sort(indexedFiles,
+                (left, right) -> right.modified().compareTo(left.modified()));
+    }
+
+    private void saveIndexCache() {
+        saveIndexCache(indexedFiles);
+    }
+
+    private void saveIndexCache(List<IndexedFile> files) {
+        Path temporaryFile = indexCacheFile.resolveSibling(indexCacheFile.getFileName() + ".tmp");
+        Base64.Encoder encoder = Base64.getUrlEncoder().withoutPadding();
+        try {
+            Files.createDirectories(indexCacheFile.getParent());
+            try (BufferedWriter writer = Files.newBufferedWriter(temporaryFile, StandardCharsets.UTF_8)) {
+                for (IndexedFile file : files) {
+                    Instant modifiedInstant = file.modified().atZone(ZoneId.systemDefault()).toInstant();
+                    writer.write(encoder.encodeToString(file.path().toString()
+                            .getBytes(StandardCharsets.UTF_8)));
+                    writer.write('\t');
+                    writer.write(Long.toString(file.size()));
+                    writer.write('\t');
+                    writer.write(modifiedInstant.toString());
+                    writer.write('\t');
+                    writer.write(encoder.encodeToString(file.category()
+                            .getBytes(StandardCharsets.UTF_8)));
+                    writer.newLine();
+                }
+            }
+            try {
+                Files.move(temporaryFile, indexCacheFile, StandardCopyOption.REPLACE_EXISTING,
+                        StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException ex) {
+                Files.move(temporaryFile, indexCacheFile, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (IOException ex) {
+            LOGGER.log(Level.WARNING, "Could not save the FileVault index cache.", ex);
         }
     }
 
@@ -611,7 +714,8 @@ public class AppState {
         return startWithSystem;
     }
 
-    public void setStartWithSystem(boolean startWithSystem) {
+    public void setStartWithSystem(boolean startWithSystem) throws IOException {
+        WindowsStartup.setEnabled(startWithSystem);
         this.startWithSystem = startWithSystem;
         settings.setProperty("startWithSystem", Boolean.toString(startWithSystem));
     }
